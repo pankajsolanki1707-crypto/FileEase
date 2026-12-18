@@ -27,7 +27,7 @@ if (pages.length !== 9) throw Error("Missing a tool page");
 const domain =
   env.SITE_URL?.trim().replace(/\/+$/, "") ||
   (env.VERCEL_ENV === "production"
-    ? "https://file-ease-project.vercel.app"
+    ? "https://filease.vercel.app"
     : "");
 const indexable =
   domain &&
