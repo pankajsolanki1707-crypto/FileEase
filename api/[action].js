@@ -1,7 +1,9 @@
+import { siteOrigin } from "../server/site.mjs";
 import { billing } from "../server/billing.mjs";
 import { connect } from "../server/db.mjs";
 import { auth, identity } from "../server/auth.mjs";
 export async function handle(request, env = process.env, database = connect) {
+  env = { ...env, SITE_URL: siteOrigin(env) };
   const url = new URL(request.url);
   const action = url.pathname.slice(5);
   const reply = (body, status) =>

@@ -1,3 +1,4 @@
+import { siteOrigin } from "../server/site.mjs";
 import {
   cpSync,
   rmSync,
@@ -7,7 +8,7 @@ import {
   existsSync,
 } from "node:fs";
 import { check } from "./validate.mjs";
-const env = process.env;
+const env = { ...process.env, SITE_URL: siteOrigin(process.env) };
 const live =
   env.CASHFREE_ENABLED === "true" &&
   (!env.VERCEL_ENV || env.VERCEL_ENV === "production");
@@ -24,11 +25,7 @@ const pages = [
 ];
 if (pages.length !== 9) throw Error("Missing a tool page");
 // Keep public search URLs independent of optional account and payment configuration.
-const domain =
-  env.SITE_URL?.trim().replace(/\/+$/, "") ||
-  (env.VERCEL_ENV === "production"
-    ? "https://filease.vercel.app"
-    : "");
+const domain = env.SITE_URL;
 const indexable =
   domain &&
   new URL(domain).origin === domain &&

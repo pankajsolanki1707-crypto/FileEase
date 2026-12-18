@@ -31,7 +31,7 @@ const dateStr = (n) =>
   }) + " IST";
 const loginLink = (path, label) =>
   !profile?.login
-    ? '<div class="setupnote">Sign-in is not configured on this deployment. Free tools are available.</div>'
+    ? '<div class="setupnote">Sign-in and paid passes are temporarily unavailable. You can still use the free tools.</div>'
     : '<a class="cta paylink" target="_top" href="/api/login?return_to=' +
       encodeURIComponent(path) +
       '">' +
@@ -73,7 +73,9 @@ function alertPay(s) {
   if (a) a.textContent = s;
   else show("Account update", "<p>" + esc(s) + "</p>");
 }
+let paying = false;
 function choosePass(id) {
+  if (paying || !Object.hasOwn(offers, id)) return;
   selected = id;
   for (const el of modal.querySelectorAll("[data-pass]"))
     el.setAttribute("aria-pressed", String(el.dataset.pass === id));
@@ -88,6 +90,7 @@ function choosePass(id) {
 const pendingOrder = (p) =>
   p?.history?.find((r) => ["creating", "pending"].includes(r.state));
 async function pricing() {
+  if (paying) return;
   show("Go Pro", "<p>Loading your plan…</p>");
   try {
     const p = await refreshAccount();
@@ -222,24 +225,34 @@ function accountView(note = "") {
   );
 }
 async function checkout(resume) {
+  if (paying) return;
   const phone = resume
     ? ""
     : $("mobilePay").value.replace(/[\s-]/g, "").replace(/^\+91/, "");
   if (!resume && !/^[6-9]\d{9}$/.test(phone))
     return alertPay("Enter a valid 10-digit Indian mobile number.");
-  const target = modal.querySelector(".cta");
-  target.disabled = true;
+  const controls = [...modal.querySelectorAll("button:enabled, input:enabled")];
+  const plan = selected;
+  let redirecting = false;
+  paying = true;
+  controls.forEach(el => el.disabled = true);
+  alertPay("Confirming your ₹" + offers[plan][1] + " order…");
   try {
-    const r = await api("checkout", { plan: selected, phone });
+    const r = await api("checkout", { plan, phone });
     if (r.paid) {
       await refreshAccount();
       return accountView("Payment verified. Your pass is active.");
     }
+    if (!r.session) throw Error("Check My account before retrying payment.");
+    if (!modal.open || !controls[0]?.isConnected) return;
     sessionStorage.setItem("fe-checkout", r.session);
     location.assign("/cashfree-checkout");
+    redirecting = true;
   } catch (e) {
-    target.disabled = false;
-    alertPay(e.message);
+    if (modal.open && controls[0]?.isConnected) alertPay(e.message);
+  } finally {
+    paying = redirecting;
+    if (!redirecting) controls.forEach(el => el.disabled = false);
   }
 }
 async function recheck(id) {
@@ -315,3 +328,9 @@ async function startAccount() {
   }
 }
 startAccount();
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && paying) {
+    paying = false;
+    account();
+  }
+});

@@ -98,3 +98,17 @@ db.close();
 console.log(
   "PASS: OAuth state, verified email, session integrity, selected plan, disabled payments and logout",
 );
+
+const production = { ...env, SITE_URL: "", VERCEL_ENV: "production",
+  CASHFREE_APP_ID: "dummy", CASHFREE_SECRET_KEY: "dummy", CASHFREE_ENABLED: "true" };
+const primary = "https://filease.vercel.app";
+const statusAt = (host, config) =>
+  handle(new Request(host + "/api/account"), config).then(res => res.json());
+assert.equal((await statusAt(primary, production)).ready, true);
+assert.equal((await statusAt(origin, production)).login, false);
+assert.equal((await statusAt(primary, { ...production, VERCEL_ENV: "preview" })).ready, false);
+assert.equal((await statusAt(primary, { ...production, GOOGLE_CLIENT_SECRET: "" })).ready, false);
+assert.equal((await statusAt(origin, { ...production, SITE_URL: origin + "/" })).ready, true);
+const redirect = await handle(new Request(primary + "/api/login"), production);
+assert.equal(new URL(redirect.headers.get("location")).searchParams.get("redirect_uri"),
+  primary + "/api/callback");
