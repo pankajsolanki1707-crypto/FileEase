@@ -1,0 +1,182 @@
+.pay,
+.pay form,
+.summary {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.pay p,
+.pay h3 {
+  margin: 0;
+}
+.pay code,
+.pay small,
+.pay .entry {
+  overflow-wrap: anywhere;
+}
+.pay form {
+  padding-top: 6px;
+}
+.pay form input {
+  font-size: 16px;
+}
+.pay a:not(.cta) {
+  font-size: 14px;
+  color: #615752;
+  text-decoration: underline;
+  text-align: center;
+}
+.paylink {
+  display: block;
+  text-align: center;
+}
+.passgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.passgrid button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 15px;
+  text-align: left;
+  align-content: start;
+}
+.passgrid button[aria-pressed="true"] {
+  border-color: var(--orange);
+  background: #fff5ef;
+  box-shadow: inset 0 0 0 1px var(--orange);
+}
+.passgrid button[aria-pressed="true"] span {
+  color: #c13e0c;
+}
+.passgrid button[aria-pressed="true"] span:before {
+  content: "✓ ";
+  font-weight: bold;
+}
+.passgrid strong {
+  font-size: 19px;
+}
+.passgrid small {
+  grid-column: 1/-1;
+  font-weight: 450;
+}
+.passgrid button:disabled {
+  cursor: default;
+}
+.summary,
+.setupnote {
+  padding: 15px 18px;
+  border-radius: 12px;
+  background: #f6f6f7;
+  gap: 3px;
+}
+.setupnote {
+  background: #fff3e7;
+  color: #984213;
+  font-size: 14px;
+}
+.freeLine {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#payMsg:empty {
+  display: none;
+}
+#payMsg {
+  font-size: 14px;
+}
+.end {
+  gap: 17px;
+}
+.bar {
+  gap: 42px;
+}
+dialog:has(.pay) {
+  width: min(625px, 94%);
+}
+@media (max-width: 960px) {
+  nav {
+    display: none;
+  }
+  #menu {
+    display: flex;
+    font-size: 0;
+    gap: 0;
+  }
+  .bar {
+    gap: 10px;
+  }
+  .end .dark {
+    display: flex;
+  }
+}
+@media (max-width: 620px) {
+  .end {
+    gap: 10px;
+  }
+  .bar {
+    padding: 0 12px;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 5px;
+  }
+  .end .dark {
+    padding: 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .end .dark svg,
+  #lang svg {
+    display: none;
+  }
+  #accountBtn {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .passgrid button {
+    padding: 10px;
+    font-size: 13px;
+    gap: 5px;
+    grid-template-columns: 1fr;
+  }
+  .passgrid small {
+    font-size: 12px;
+  }
+  .pay p {
+    font-size: 14px;
+  }
+  .passgrid strong {
+    font-size: 18px;
+  }
+  .pay label input {
+    font-size: 16px;
+  }
+  dialog:has(.pay) h2 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 400px) {
+  #accountBtn svg {
+    display: none;
+  }
+  .end {
+    gap: 8px;
+  }
+  .bar {
+    padding: 0 8px;
+  }
+  .brand img {
+    width: 27px;
+  }
+  .bar .brand {
+    font-size: 18px;
+  }
+}

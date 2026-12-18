@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>FileEase · Cashfree checkout</title
+  ><link rel="stylesheet" href="/style.css" />
+  <main class="hero">
+    <h2>FileEase checkout</h2>
+    <p id="msg">Opening Cashfree…</p>
+    <br /><a href="/?account=1" class="download">Back to My account</a>
+  </main>
+  <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+  <script>
+    (async () => {
+      try {
+        const session = sessionStorage.getItem("fe-checkout");
+        sessionStorage.removeItem("fe-checkout");
+        if (!session) throw Error();
+        const result = await Cashfree({ mode: "production" }).checkout({
+          paymentSessionId: session,
+          redirectTarget: "_self",
+        });
+        if (result?.error) throw Error();
+      } catch {
+        document.getElementById("msg").textContent =
+          "Checkout did not open. Check your order in My account before retrying.";
+      }
+    })();
+  </script>
+</html>

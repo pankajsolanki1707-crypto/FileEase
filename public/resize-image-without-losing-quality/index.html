@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <base href="/" />
+    <title>Resize an image as PNG | FileEase</title>
+    <meta
+      name="description"
+      content="Choose PNG to avoid additional JPEG compression."
+    />
+    <link rel="icon" href="logo.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="lucide.min.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="process.js"></script>
+    <script defer src="docs.js"></script>
+    <script defer src="requirements.js"></script>
+    <script defer src="billing.js"></script>
+    <link rel="stylesheet" href="billing.css" />
+  </head>
+  <body data-tool="resize" data-format="PNG">
+    <header>
+      <div class="bar">
+        <a href="/" class="brand"
+          ><img src="logo.svg" width="37" alt="" />FileEase</a
+        >
+        <nav>
+          <button onclick="catalog()">
+            All tools <i data-lucide="chevron-down"></i></button
+          ><button onclick="templates()">My templates</button
+          ><button onclick="pricing()">Pricing</button>
+        </nav>
+        <div class="end">
+          <button id="lang" onclick="language()">
+            <i data-lucide="globe"></i>EN</button
+          ><button id="accountBtn" onclick="account()">Account</button
+          ><button id="proBtn" class="dark" onclick="pricing()">
+            <i data-lucide="crown"></i>Go Pro</button
+          ><button id="menu" onclick="catalog()">
+            <i data-lucide="menu"></i> Menu
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="hero">
+        <h1>
+          Resize an image as
+          <em
+            >PNG<svg viewBox="0 0 320 16" preserveAspectRatio="none">
+              <path
+                fill="#ff8044"
+                d="M1 14Q126 -10 310 9Q329 14 308 13Q156 4 2 16Z"
+              /></svg
+          ></em>
+        </h1>
+        <p id="sub">
+          Resize, compress and convert images and PDFs to meet any upload
+          requirement.
+        </p>
+      </div>
+      <section id="studio">
+        <div id="tabs"></div>
+        <div class="work">
+          <div id="drop">
+            <div id="filelist"></div>
+            <input
+              hidden
+              type="file"
+              multiple
+              id="picker"
+              accept="image/*,.heic,.heif,.pdf"
+            />
+          </div>
+          <div id="panel"></div>
+        </div>
+        <div id="status" role="status"></div>
+      </section>
+      <div id="privacy">
+        <i data-lucide="shield-check"></i><span>Files stay on your device</span
+        ><b>·</b><span>Free tools available</span>
+      </div>
+      <section id="popular">
+        <div class="heading">
+          <h2>Popular tools</h2>
+          <button onclick="catalog()">
+            <i data-lucide="layout-grid"></i> All tools
+          </button>
+        </div>
+        <div id="cards"></div>
+      </section>
+      <section class="guides">
+        <h2>How it works</h2>
+        <p>
+          Choose PNG to avoid additional JPEG compression. Enter one dimension
+          to keep the original proportions. Reducing the pixel count discards
+          detail and enlarging a small image cannot recreate missing pixels.
+        </p>
+        <div class="heading"><h2>Quick tasks</h2></div>
+        <div class="flex">
+          <a href="/compress-image-to-50kb/">Compress image to 50 KB</a
+          ><a href="/resize-image-in-cm/">Resize an image in centimetres</a
+          ><a href="/compress-pdf-to-200kb/">Compress PDF to 200 KB</a
+          ><a href="/fix-upload-error/">Fix a file upload error</a
+          ><a href="/increase-image-size/">Increase image size in KB</a
+          ><a href="/photo-300-dpi/">Set photo resolution to 300 DPI</a
+          ><a href="/resize-image-without-losing-quality/"
+            >Resize an image as PNG</a
+          ><a href="/shopify-image-resizer/">Prepare square product photos</a>
+        </div>
+      </section>
+      <footer>
+        <a href="/" class="brand"
+          ><img src="logo.svg" width="28" alt="" />FileEase</a
+        ><button onclick="info()">Privacy & help</button
+        ><button onclick="templates()">My templates</button
+        ><button onclick="pricing()">Pricing</button>
+      </footer>
+    </main>
+    <input hidden type="file" id="shot" accept="image/*" />
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

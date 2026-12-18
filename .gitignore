@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vercel/
+.env*
+!.env.example
+*.log
+*.db*
+*.sqlite*
+*.pem
+*.key
+.DS_Store
+coverage/
+*.zip
