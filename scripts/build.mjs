@@ -23,7 +23,12 @@ const pages = [
     .map((d) => "/" + d.name + "/"),
 ];
 if (pages.length !== 9) throw Error("Missing a tool page");
-const domain = env.SITE_URL;
+// Keep public search URLs independent of optional account and payment configuration.
+const domain =
+  env.SITE_URL?.trim().replace(/\/+$/, "") ||
+  (env.VERCEL_ENV === "production"
+    ? "https://file-ease-project.vercel.app"
+    : "");
 const indexable =
   domain &&
   new URL(domain).origin === domain &&
@@ -72,7 +77,7 @@ if (indexable)
   writeFileSync(
     "dist/sitemap.xml",
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      pages.map((p) => "<url><loc>" + domain + p + "</loc></url>").join("") +
+      pages.map((p) => "<url><loc>" + domain + p + "</loc></url>").join("\n") +
       "</urlset>",
   );
 writeFileSync(
