@@ -1,6 +1,8 @@
+import { settings } from "../server/config.mjs";
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 export function check(env, live = false) {
+  env = settings(env);
   const required = [
     "SITE_URL",
     "SUPABASE_PUBLISHABLE_KEY",

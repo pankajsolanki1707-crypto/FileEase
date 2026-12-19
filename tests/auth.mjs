@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { handle } from "../api/[action].js";
-import { project } from "../server/auth.mjs";
+import { project } from "../server/config.mjs";
 const origin = "https://filease.vercel.app";
 const env = {
   VERCEL_ENV: "production", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
@@ -65,3 +65,7 @@ const mail = {method:"POST",headers:{origin,"content-type":"application/json"},b
 assert.equal((await call("email",mail)).status,403);
 assert.equal((await call("email",mail,{...env,EMAIL_LOGIN_ENABLED:"true"})).status,200);
 console.log("PASS: Supabase login, cookie flags, provider identity, pass selection, email, logout and disabled billing");
+const linked = { VERCEL_ENV: "production", SUPABASE_URL: project,
+  POSTGRES_URL: env.DATABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: env.SUPABASE_PUBLISHABLE_KEY };
+assert.equal((await (await call("account", {}, linked)).json()).login, true);
+assert.equal((await (await call("account", {}, {...linked, SUPABASE_URL:"https://different.supabase.co"})).json()).login, false);

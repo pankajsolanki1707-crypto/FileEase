@@ -13,6 +13,8 @@ A GitHub source project for Vercel. This export preserves the orange FileEase in
 
 This deployment uses Supabase Auth and PostgreSQL. Use a dedicated project. Previous Turso or hosted accounts and orders are not automatically imported. Reconcile any existing paid passes before launch.
 
+If using the Supabase Vercel integration, link this exact project to the production Vercel project named `file-ease`. With SUPABASE_URL, POSTGRES_URL (password-based) and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY supplied, skip steps 1 and 2.
+
 1. In Supabase project `bdpitmqnfzocymxsprvm`, copy the publishable key from Settings → API Keys to Vercel Production as `SUPABASE_PUBLISHABLE_KEY`. The project URL is pinned in server/auth.mjs. Never substitute a secret or service-role key.
 2. In Supabase Connect → Transaction pooler copy the PostgreSQL URI (port 6543). Replace the password placeholder with the URL-encoded database password. Save as sensitive `DATABASE_URL` in Vercel Production. Keep it out of Git. The first authenticated account request initializes the private fileease schema in a transaction. Use the default database owner for initialization. The tables use row-level security and are accessed only by the backend. To initialize explicitly, run npm run db:setup with a private .env.local.
 3. Set Supabase Authentication → URL Configuration → Site URL to https://filease.vercel.app and add https://filease.vercel.app/api/callback under Redirect URLs.

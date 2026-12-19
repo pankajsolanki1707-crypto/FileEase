@@ -1,6 +1,6 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr";
 
-export const project = "https://bdpitmqnfzocymxsprvm.supabase.co";
+import { project } from "./config.mjs";
 const back = value => /^\/\?pass=(day|pro|year|business)$/.test(value)
   ? value : "/?account=1";
 
