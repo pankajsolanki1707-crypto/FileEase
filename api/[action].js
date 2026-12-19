@@ -1,7 +1,7 @@
 import { siteOrigin } from "../server/site.mjs";
 import { billing } from "../server/billing.mjs";
 import { connect } from "../server/db.mjs";
-import { auth, identity } from "../server/auth.mjs";
+import { session } from "../server/auth.mjs";
 export async function handle(request, env = process.env, database = connect) {
   env = { ...env, SITE_URL: siteOrigin(env) };
   const url = new URL(request.url);
@@ -14,11 +14,9 @@ export async function handle(request, env = process.env, database = connect) {
   const login = Boolean(
     env.SITE_URL === url.origin &&
       url.protocol === "https:" &&
-      env.GOOGLE_CLIENT_ID &&
-      env.GOOGLE_CLIENT_SECRET &&
-      env.SESSION_SECRET?.length >= 32 &&
-      env.TURSO_DATABASE_URL &&
-      env.TURSO_AUTH_TOKEN,
+      env.SUPABASE_PUBLISHABLE_KEY?.startsWith("sb_publishable_") &&
+      env.DATABASE_URL &&
+      env.VERCEL_ENV !== "preview",
   );
   const ready = Boolean(
     login &&
@@ -40,16 +38,18 @@ export async function handle(request, env = process.env, database = connect) {
     );
   }
   try {
-    if (["login", "callback", "logout"].includes(action))
-      return await auth(request, env);
-    if (!["account", "checkout", "verify", "webhook", "usage"].includes(action))
-      return reply({ error: "Unknown endpoint" }, 404);
     if (Number(request.headers.get("content-length")) > 65536)
       return reply({ error: "Request too large" }, 413);
-    const user = identity(request, env);
-    const DB =
-      user || (action === "webhook" && ready) ? await database(env) : null;
-    return await billing(request, { ...env, DB, ready, login }, user);
+    if (action === "webhook")
+      return await billing(request, { ...env, ready, login, DB: ready ? await database(env) : null });
+    const client = session(request, env);
+    if (["login", "callback", "logout", "email"].includes(action))
+      return await client.route(action);
+    if (!["account", "checkout", "verify", "usage"].includes(action))
+      return reply({ error: "Unknown endpoint" }, 404);
+    const user = await client.identity();
+    const DB = user ? await database(env) : null;
+    return client.finish(await billing(request, { ...env, DB, ready, login }, user));
   } catch {
     return reply(
       {

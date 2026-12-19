@@ -11,12 +11,14 @@ A GitHub source project for Vercel. This export preserves the orange FileEase in
 
 ## Accounts and order storage
 
-This version uses Google sign-in and a Turso SQL database. It starts with an empty order ledger. The original hosted site's authentication, credentials, pending payments and account history are separate. Do not accept a new payment for an unresolved older purchase without reconciling it in Cashfree first.
+This deployment uses Supabase Auth and PostgreSQL. Use a dedicated project. Previous Turso or hosted accounts and orders are not automatically imported. Reconcile any existing paid passes before launch.
 
-1. Create a database in [Turso](https://app.turso.tech/) and generate a database-scoped token. Set TURSO_DATABASE_URL to the libsql or HTTPS database URL and TURSO_AUTH_TOKEN to the token. The server initializes the two tables from `schema.sql` on first use. To initialize them explicitly, run `npm run db:setup` with those values in a private `.env.local`.
-2. Configure the OAuth consent screen in [Google Cloud](https://console.cloud.google.com/auth/clients) and create a Web application client. Register the exact authorized redirect URI `https://your-domain.example/api/callback`. Replace the example hostname. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Vercel. Allow your users on the Google consent screen and publish the OAuth app before public use.
-3. Set SESSION_SECRET using a newly generated random value. Run `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` on your computer. Never commit or share the output. Changing it signs everyone out.
-4. Set SITE_URL as above and redeploy. Test signing in, signing out and returning on another device with the same Google account. The session cookie lasts seven days. Pass ownership follows Google's stable user ID. Browser templates remain local.
+1. In Supabase project `bdpitmqnfzocymxsprvm`, copy the publishable key from Settings → API Keys to Vercel Production as `SUPABASE_PUBLISHABLE_KEY`. The project URL is pinned in server/auth.mjs. Never substitute a secret or service-role key.
+2. In Supabase Connect → Transaction pooler copy the PostgreSQL URI (port 6543). Replace the password placeholder with the URL-encoded database password. Save as sensitive `DATABASE_URL` in Vercel Production. Keep it out of Git. The first authenticated account request initializes the private fileease schema in a transaction. Use the default database owner for initialization. The tables use row-level security and are accessed only by the backend. To initialize explicitly, run npm run db:setup with a private .env.local.
+3. Set Supabase Authentication → URL Configuration → Site URL to https://filease.vercel.app and add https://filease.vercel.app/api/callback under Redirect URLs.
+4. Create a Web application OAuth client in Google Cloud with https://bdpitmqnfzocymxsprvm.supabase.co/auth/v1/callback as the authorized redirect URI. In Supabase Authentication → Providers → Google, enable the provider and enter that client ID and secret. Set the consent audience and test users before publishing. These credentials belong in Supabase. No separate session secret is needed in FileEase.
+5. Optional email links require a working SMTP provider, email rate limits and the default Supabase email confirmation link template. Set EMAIL_LOGIN_ENABLED=true only when ready. Users open the link in the same browser.
+6. Redeploy with CASHFREE_ENABLED=false. Verify Google sign-in, sign-out, returning to the chosen plan, and order history before enabling payments. Use the same account on every device. If a Supabase project is paused, resume it before taking payments.
 
 ## Cashfree production launch
 
@@ -54,8 +56,8 @@ The build generates a sitemap and canonical URLs when SITE_URL is configured. Th
 
 ## Troubleshooting
 
-- **Sign-in unavailable** — Check SITE_URL against the exact host, all six account variables, Google redirect URI and the current deployment.
+- **Sign-in unavailable** — Check SITE_URL against the exact host, Supabase variables, both redirect URLs and the current deployment.
 - **Broken Link in Cashfree** — Check the approved production hostname and merchant account. Approval of a previous hostname does not transfer to the Vercel URL.
 - **Pending payment** — Use My account to recheck the order. Confirm the webhook is reachable, review Vercel function errors and compare the same order ID in the merchant dashboard.
-- **Database connection error** — Verify the URL, token permissions and database availability. Avoid logging tokens, request bodies, cookies or customer data.
+- **Database connection error** — Verify the pooler URI, password encoding and database availability. Avoid logging tokens, request bodies, cookies or customer data.
 

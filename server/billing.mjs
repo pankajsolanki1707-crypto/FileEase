@@ -44,7 +44,7 @@ async function verify(db, keys, row) {
     ) {
       await db
         .prepare(
-          "UPDATE orders SET state='failed',hold=NULL WHERE id=? AND state='creating'",
+          "UPDATE fileease.orders SET state='failed',hold=NULL WHERE id=? AND state='creating'",
         )
         .bind(row.id)
         .run();
@@ -63,7 +63,7 @@ async function verify(db, keys, row) {
     const now = Date.now();
     await db
       .prepare(
-        "UPDATE orders SET state='paid',paid=?,ends=?,hold=NULL WHERE id=? AND paid IS NULL",
+        "UPDATE fileease.orders SET state='paid',paid=?,ends=?,hold=NULL WHERE id=? AND paid IS NULL",
       )
       .bind(now, now + passes[row.plan][1] * day, row.id)
       .run();
@@ -72,7 +72,7 @@ async function verify(db, keys, row) {
   if (["EXPIRED", "TERMINATED"].includes(d.order_status)) {
     await db
       .prepare(
-        "UPDATE orders SET state='expired',hold=NULL WHERE id=? AND paid IS NULL",
+        "UPDATE fileease.orders SET state='expired',hold=NULL WHERE id=? AND paid IS NULL",
       )
       .bind(row.id)
       .run();
@@ -108,7 +108,7 @@ async function hook(req, db, keys) {
   const id = event.data?.order?.order_id;
   if (id && event.type === "PAYMENT_SUCCESS_WEBHOOK") {
     const row = await db
-      .prepare("SELECT * FROM orders WHERE id=? AND paid IS NULL")
+      .prepare("SELECT * FROM fileease.orders WHERE id=? AND paid IS NULL")
       .bind(id)
       .first();
     if (row && (await verify(db, keys, row)) !== "paid")
@@ -139,19 +139,19 @@ export async function billing(req, env, user) {
       return ready ? await hook(req, db, keys) : error("Not configured", 503);
     if (!signed)
       return action === "account"
-        ? response({ signed: false, ready, login: env.login })
+        ? response({ signed: false, ready, login: env.login, emailLogin: env.EMAIL_LOGIN_ENABLED === "true" })
         : error("Please sign in.", 401);
     const data = post ? await req.json() : {};
     const current = () =>
       db
         .prepare(
-          "SELECT id,plan,ends FROM orders WHERE uid=? AND state='paid' AND ends>? ORDER BY ends DESC LIMIT 1",
+          "SELECT id,plan,ends FROM fileease.orders WHERE uid=? AND state='paid' AND ends>? ORDER BY ends DESC LIMIT 1",
         )
         .bind(uid, Date.now())
         .first();
     const pending = () =>
       db
-        .prepare("SELECT * FROM orders WHERE uid=? AND hold=?")
+        .prepare("SELECT * FROM fileease.orders WHERE uid=? AND hold=?")
         .bind(uid, uid)
         .first();
     if (action === "account") {
@@ -159,7 +159,7 @@ export async function billing(req, env, user) {
       const history = (
         await db
           .prepare(
-            "SELECT id,plan,state,amount,created,ends FROM orders WHERE uid=? ORDER BY created DESC LIMIT 8",
+            "SELECT id,plan,state,amount,created,ends FROM fileease.orders WHERE uid=? ORDER BY created DESC LIMIT 8",
           )
           .bind(uid)
           .all()
@@ -199,7 +199,7 @@ export async function billing(req, env, user) {
           (active ? active.id + "|" + date.slice(0, 7) : date.slice(0, 10));
         const r = await db
           .prepare(
-            "INSERT INTO usage (id,count) VALUES (?,1) ON CONFLICT(id) DO UPDATE SET count=count+1 WHERE count<?",
+            "INSERT INTO fileease.usage AS u (id,count) VALUES (?,1) ON CONFLICT(id) DO UPDATE SET count=u.count+1 WHERE u.count<?",
           )
           .bind(bucket, limit)
           .run();
@@ -217,7 +217,7 @@ export async function billing(req, env, user) {
 
     if (action === "verify") {
       const row = await db
-        .prepare("SELECT * FROM orders WHERE id=? AND uid=?")
+        .prepare("SELECT * FROM fileease.orders WHERE id=? AND uid=?")
         .bind(String(data.id), uid)
         .first();
       if (!row) return error("Order not found in this account.", 404);
@@ -249,7 +249,7 @@ export async function billing(req, env, user) {
       now = Date.now();
     const created = await db
       .prepare(
-        "INSERT OR IGNORE INTO orders (id,uid,plan,amount,created,state,hold) SELECT ?,?,?,?,?,'creating',? WHERE NOT EXISTS (SELECT 1 FROM orders WHERE uid=? AND state='paid' AND ends>?)",
+        "INSERT INTO fileease.orders (id,uid,plan,amount,created,state,hold) SELECT ?::text,?::text,?::text,?::integer,?::bigint,'creating',?::text WHERE NOT EXISTS (SELECT 1 FROM fileease.orders WHERE uid=? AND state='paid' AND ends>?) ON CONFLICT DO NOTHING",
       )
       .bind(id, uid, data.plan, amount, now, uid, uid, now)
       .run();
@@ -276,7 +276,7 @@ export async function billing(req, env, user) {
       if ([400, 401, 403, 422].includes(result.status))
         await db
           .prepare(
-            "UPDATE orders SET state='failed',hold=NULL WHERE id=? AND state='creating'",
+            "UPDATE fileease.orders SET state='failed',hold=NULL WHERE id=? AND state='creating'",
           )
           .bind(id)
           .run();
@@ -287,7 +287,7 @@ export async function billing(req, env, user) {
     }
     await db
       .prepare(
-        "UPDATE orders SET state='pending' WHERE id=? AND state='creating'",
+        "UPDATE fileease.orders SET state='pending' WHERE id=? AND state='creating'",
       )
       .bind(id)
       .run();

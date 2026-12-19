@@ -1,18 +1,24 @@
 import { billing } from "../server/billing.mjs";
-import { initialize } from "../server/db.mjs";
-import { createClient } from "@libsql/client";
+import { initialize, adapter } from "../server/db.mjs";
+import { PGlite } from "@electric-sql/pglite";
 import { randomBytes, createHmac } from "node:crypto";
 import assert from "node:assert/strict";
-const db = createClient({ url: "file::memory:" });
+const db = new PGlite();
+const setup = () => db.transaction(tx => initialize(sql => tx.query(sql)));
+await setup();
+const database = adapter(async (sql, args) => {
+  const result = await db.query(sql, args);
+  return { rows: result.rows, count: result.affectedRows };
+});
 const keys = { app: "dummy-app", secret: randomBytes(24).toString("hex") };
 const env = {
   login: true,
   ready: true,
-  DB: await initialize(db),
+  DB: database,
   CASHFREE_APP_ID: keys.app,
   CASHFREE_SECRET_KEY: keys.secret,
 };
-await initialize(db);
+await setup();
 const gateway = new Map();
 global.fetch = async (url, init) => {
   assert(url.startsWith("https://api.cashfree.com/pg/orders"));
@@ -91,7 +97,7 @@ await call("a", "usage", { smart: true, files: 100 });
 await call("a", "usage", { smart: true, files: 101 }, 429);
 for (let i = 0; i < 3; i++) await call("b", "usage", { smart: true, files: 1 });
 await call("b", "usage", { smart: true, files: 1 }, 429);
-await db.execute("UPDATE orders SET ends=1");
+await db.query("UPDATE fileease.orders SET ends=1");
 assert.equal((await call("a", "account")).active, null);
 for (const [plan, days, amount] of [
   ["day", 1, 19],
@@ -103,15 +109,12 @@ for (const [plan, days, amount] of [
   gateway.get(order.id).order_status = "PAID";
   await call("a", "verify", { id: order.id });
   const row = (
-    await db.execute({
-      sql: "SELECT * FROM orders WHERE id=?",
-      args: [order.id],
-    })
+    await db.query("SELECT * FROM fileease.orders WHERE id=$1", [order.id])
   ).rows[0];
   assert.equal(row.ends - row.paid, days * 86400000);
-  await db.execute("UPDATE orders SET ends=1");
+  await db.query("UPDATE fileease.orders SET ends=1");
 }
-db.close();
+await db.close();
 console.log(
   "PASS: account isolation, amount validation, checkout resumption, signed webhook, duplicate events, quota, expiry and manual renewals",
 );

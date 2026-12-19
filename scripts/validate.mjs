@@ -3,11 +3,8 @@ import { pathToFileURL } from "node:url";
 export function check(env, live = false) {
   const required = [
     "SITE_URL",
-    "SESSION_SECRET",
-    "GOOGLE_CLIENT_ID",
-    "GOOGLE_CLIENT_SECRET",
-    "TURSO_DATABASE_URL",
-    "TURSO_AUTH_TOKEN",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "DATABASE_URL",
   ];
   if (live) required.push("CASHFREE_APP_ID", "CASHFREE_SECRET_KEY");
   for (const name of required)
@@ -17,10 +14,11 @@ export function check(env, live = false) {
     throw Error(
       "Use an exact HTTPS origin without a trailing slash for SITE_URL.",
     );
-  if (env.SESSION_SECRET.length < 32)
-    throw Error("SESSION_SECRET must be at least 32 characters.");
-  if (!/^(libsql|https):\/\//.test(env.TURSO_DATABASE_URL))
-    throw Error("Check TURSO_DATABASE_URL.");
+  if (!env.SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_"))
+    throw Error("Use the Supabase publishable key.");
+  const db = new URL(env.DATABASE_URL);
+  if (!["postgres:", "postgresql:"].includes(db.protocol) || !db.password)
+    throw Error("Use a PostgreSQL connection URI with a password.");
   if (
     live &&
     (/^TEST/i.test(env.CASHFREE_APP_ID) || env.CASHFREE_ENABLED !== "true")

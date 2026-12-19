@@ -1,114 +1,67 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
 import { handle } from "../api/[action].js";
-import { initialize } from "../server/db.mjs";
-import { createClient } from "@libsql/client";
-const db = createClient({ url: "file::memory:" });
-const origin = "https://example.org";
+import { project } from "../server/auth.mjs";
+const origin = "https://filease.vercel.app";
 const env = {
-  SITE_URL: origin,
-  GOOGLE_CLIENT_ID: "test",
-  GOOGLE_CLIENT_SECRET: "test",
-  SESSION_SECRET: randomBytes(32).toString("hex"),
-  TURSO_DATABASE_URL: "test",
-  TURSO_AUTH_TOKEN: "test",
+  VERCEL_ENV: "production", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+  DATABASE_URL: "postgres://test:dummy@localhost/postgres",
 };
-const call = (path, opts = {}) =>
-  handle(new Request(origin + "/api/" + path, opts), env, () => initialize(db));
-const noConfig = await handle(new Request(origin + "/api/account"), {});
-assert.equal((await noConfig.json()).login, false);
-assert.equal(
-  (
-    await call("account", {
-      headers: {
-        "oai-authenticated-user-id": "forged",
-        "oai-authenticated-user-email": "test@example.org",
-      },
-    }).then((r) => r.json())
-  ).signed,
-  false,
-);
-const login = await call("login?return_to=%2F%3Fpass%3Dday");
-const authURL = new URL(login.headers.get("location"));
-assert.equal(authURL.hostname, "accounts.google.com");
-assert.equal(
-  authURL.searchParams.get("redirect_uri"),
-  origin + "/api/callback",
-);
-assert.ok(authURL.searchParams.get("code_challenge"));
-const flow = login.headers.get("set-cookie").split(";")[0];
-const req = { headers: { cookie: flow } };
-const callback =
-  "callback?code=sample&state=" + authURL.searchParams.get("state");
-assert.equal(
-  (await call("callback?state=wrong", req)).headers.get("location"),
-  "/?login_failed=1",
-);
+const database = () => ({ prepare: () => ({ bind: () => ({
+  first: async () => null, all: async () => ({ results: [] }),
+}) }) });
+const call = (action, opts = {}, config = env) =>
+  handle(new Request(origin + "/api/" + action, opts), config, database);
+const jar = new Map();
+function save(res) {
+  for (const c of res.headers.getSetCookie()) {
+    assert.match(c, /HttpOnly/i);
+    assert.match(c, /Secure/i);
+    const pair = c.split(";")[0];
+    jar.set(pair.split("=")[0], pair);
+  }
+}
+const cookie = () => [...jar.values()].join("; ");
+const user = { id: "test-user", email: "user@example.org", email_confirmed_at: new Date().toISOString() };
 let verified = false;
-global.fetch = async (url) =>
-  Response.json(
-    url.endsWith("/token")
-      ? { access_token: "test" }
-      : {
-          sub: "identity",
-          email: "test@example.org",
-          email_verified: verified,
-        },
-  );
-assert.equal(
-  (await call(callback, req)).headers.get("location"),
-  "/?login_failed=1",
-);
+global.fetch = async (url, init) => {
+  const path = new URL(url).pathname;
+  if (path.endsWith("/token")) {
+    const { auth_code, code_verifier } = JSON.parse(init.body);
+    assert.ok(code_verifier);
+    if (auth_code !== "ok") return Response.json({message:"invalid code"}, {status:400});
+    return Response.json({access_token:"access", refresh_token:"refresh", expires_in:3600, token_type:"bearer", user});
+  }
+  if (path.endsWith("/user")) {
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer access");
+    return Response.json(verified ? user : {...user, email_confirmed_at:null});
+  }
+  if (path.endsWith("/logout") || path.endsWith("/otp")) return Response.json({});
+  throw Error("Unexpected test request");
+};
+assert.equal((await (await call("account", {}, {})).json()).login, false);
+assert.equal((await (await call("account", {}, {...env,VERCEL_ENV:"preview"})).json()).login,false);
+assert.equal((await (await call("account")).json()).signed,false);
+assert.equal((await call("callback")).headers.get("location"),"/?login_failed=1");
+const login = await call("login?return_to=%2F%3Fpass%3Dday");
+const location = new URL(login.headers.get("location"));
+assert.equal(location.origin,project);
+assert.equal(location.searchParams.get("provider"),"google");
+assert.equal(location.searchParams.get("redirect_to"),origin+"/api/callback");
+assert.ok(location.searchParams.get("code_challenge"));
+save(login);
+const callback = await call("callback?code=ok", {headers:{cookie:cookie()}});
+assert.equal(callback.headers.get("location"),"/?pass=day");
+save(callback);
+const headers = { cookie:cookie(),origin,"content-type":"application/json" };
+assert.equal((await (await call("account",{headers})).json()).signed,false);
 verified = true;
-const session = await call(callback, req);
-assert.equal(session.headers.get("location"), "/?pass=day");
-const cookie = session.headers
-  .getSetCookie()
-  .find((x) => x.startsWith("__Host-fe_auth="))
-  .split(";")[0];
-assert.equal(
-  (
-    await call("account", { headers: { cookie: cookie + "x" } }).then((r) =>
-      r.json(),
-    )
-  ).signed,
-  false,
-);
-const account = await call("account", { headers: { cookie } }).then((r) =>
-  r.json(),
-);
-assert.equal(account.email, "test@example.org");
-assert.equal(account.ready, false);
-assert.equal(
-  (await call("logout", { method: "POST", headers: { cookie, origin } }))
-    .status,
-  303,
-);
-assert.equal(
-  (
-    await call("checkout", {
-      method: "POST",
-      headers: { cookie, origin, "content-type": "application/json" },
-      body: "{}",
-    })
-  ).status,
-  503,
-);
-db.close();
-console.log(
-  "PASS: OAuth state, verified email, session integrity, selected plan, disabled payments and logout",
-);
-
-const production = { ...env, SITE_URL: "", VERCEL_ENV: "production",
-  CASHFREE_APP_ID: "dummy", CASHFREE_SECRET_KEY: "dummy", CASHFREE_ENABLED: "true" };
-const primary = "https://filease.vercel.app";
-const statusAt = (host, config) =>
-  handle(new Request(host + "/api/account"), config).then(res => res.json());
-assert.equal((await statusAt(primary, production)).ready, true);
-assert.equal((await statusAt(origin, production)).login, false);
-assert.equal((await statusAt(primary, { ...production, VERCEL_ENV: "preview" })).ready, false);
-assert.equal((await statusAt(primary, { ...production, GOOGLE_CLIENT_SECRET: "" })).ready, false);
-assert.equal((await statusAt(origin, { ...production, SITE_URL: origin + "/" })).ready, true);
-const redirect = await handle(new Request(primary + "/api/login"), production);
-assert.equal(new URL(redirect.headers.get("location")).searchParams.get("redirect_uri"),
-  primary + "/api/callback");
+const account = await (await call("account",{headers})).json();
+assert.equal(account.email,user.email);
+assert.equal(account.ready,false);
+assert.equal((await call("checkout",{method:"POST",headers,body:"{}"})).status,503);
+assert.equal((await call("logout",{method:"POST"})).status,403);
+assert.equal((await call("logout",{method:"POST",headers})).status,303);
+const mail = {method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({email:user.email})};
+assert.equal((await call("email",mail)).status,403);
+assert.equal((await call("email",mail,{...env,EMAIL_LOGIN_ENABLED:"true"})).status,200);
+console.log("PASS: Supabase login, cookie flags, provider identity, pass selection, email, logout and disabled billing");

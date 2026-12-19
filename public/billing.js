@@ -36,7 +36,25 @@ const loginLink = (path, label) =>
       encodeURIComponent(path) +
       '">' +
       label +
-      "</a>";
+      "</a>" + (profile.emailLogin ?
+        '<form class="pay" onsubmit="emailLogin(event)"><label>Email address<input type="email" autocomplete="email" name="email" required maxlength="254" placeholder="you@example.com"></label><button type="submit" class="outline">Email me a sign-in link</button><small role="status"></small></form>' : "");
+
+async function emailLogin(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = form.querySelector("small");
+  const button = form.querySelector("button");
+  button.disabled = true;
+  message.textContent = "Sending…";
+  const path = $("paySummary") ? "/?pass=" + selected : "/?account=1";
+  try {
+    await api("email", { email: form.elements.email.value, path });
+    message.textContent = "Open the link from your inbox in this browser to finish signing in.";
+  } catch (error) {
+    message.textContent = error.message;
+    button.disabled = false;
+  }
+}
 async function api(action, data) {
   const r = await fetch(
     "/api/" + action,
@@ -170,7 +188,7 @@ function accountView(note = "") {
   if (!p.signed)
     return show(
       "Sign in to FileEase",
-      "<p>Use the same Google account each time to restore your prepaid pass and view your orders. Your files stay on this device.</p>" +
+      "<p>Use the same account each time to restore your prepaid pass and view your orders. Your files stay on this device.</p>" +
         loginLink("/?account=1", "Sign in with Google"),
     );
   const a = p.active,
@@ -306,7 +324,7 @@ async function startAccount() {
       history.replaceState({}, "", location.pathname);
       return show(
         "Sign-in incomplete",
-        "<p>Try again using a verified Google account.</p>" +
+        "<p>Try signing in again in the same browser.</p>" +
           loginLink("/?account=1", "Sign in with Google"),
       );
     }
