@@ -38,6 +38,7 @@ export async function handle(request, env = process.env, database = connect) {
       503,
     );
   }
+  let stage = "auth";
   try {
     if (Number(request.headers.get("content-length")) > 65536)
       return reply({ error: "Request too large" }, 413);
@@ -49,13 +50,29 @@ export async function handle(request, env = process.env, database = connect) {
     if (!["account", "checkout", "verify", "usage"].includes(action))
       return reply({ error: "Unknown endpoint" }, 404);
     const user = await client.identity();
+    stage = "database";
     const DB = user ? await database(env) : null;
+    stage = "account";
     return client.finish(await billing(request, { ...env, DB, ready, login }, user));
-  } catch {
+  } catch (error) {
+    // Log only the failure stage and standard error code, never connection details.
+    const code = String(error?.code || error?.cause?.code || error?.name || "");
+    const safeCode = /^[A-Z0-9_]{2,60}$/.test(code) ? code : "UNKNOWN";
+    console.error("FileEase service failure", stage, safeCode);
+    const ref = stage === "database" ? ({
+      SELF_SIGNED_CERT_IN_CHAIN: "TLS1",
+      UNABLE_TO_VERIFY_LEAF_SIGNATURE: "TLS2",
+      UNABLE_TO_GET_ISSUER_CERT_LOCALLY: "TLS3",
+      ERR_TLS_CERT_ALTNAME_INVALID: "TLS4",
+      ENOENT: "SCHEMA", "28P01": "DBAUTH", "42501": "GRANT",
+      CONNECT_TIMEOUT: "TIMEOUT", ENOTFOUND: "HOST",
+      ECONNREFUSED: "CONNECTION", "XX000": "POOL", "08P01": "PROTOCOL",
+      ERR_INVALID_URL: "CONFIG",
+    })[safeCode] || "DB" : "SESSION";
     return reply(
       {
         error:
-          "Account service unavailable. Check your database and deployment settings.",
+          "Account unavailable. Please try again shortly. Reference " + ref,
       },
       503,
     );
