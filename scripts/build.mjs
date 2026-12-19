@@ -23,7 +23,15 @@ const pages = [
     )
     .map((d) => "/" + d.name + "/"),
 ];
-if (pages.length !== 9) throw Error("Missing a tool page");
+const policies = [
+  ["CONTACT_URL", "Contact us", "/contact/"],
+  ["TERMS_URL", "Terms and conditions", "/terms/"],
+  ["REFUND_URL", "Refunds and cancellations", "/refunds/"],
+  ["PRIVACY_URL", "Privacy policy", "/privacy/"],
+];
+const policyRoutes = new Set(policies.map(([, , route]) => route));
+if (pages.length !== 9 + policies.length || [...policyRoutes].some(p => !pages.includes(p)))
+  throw Error("Missing a FileEase page");
 // Keep public search URLs independent of optional account and payment configuration.
 const domain = env.SITE_URL;
 const indexable =
@@ -31,14 +39,9 @@ const indexable =
   new URL(domain).origin === domain &&
   domain.startsWith("https://") &&
   env.VERCEL_ENV !== "preview";
-const links = [
-  ["CONTACT_URL", "Contact us"],
-  ["TERMS_URL", "Terms and conditions"],
-  ["REFUND_URL", "Refunds and cancellations"],
-  ["PRIVACY_URL", "Privacy policy"],
-]
-  .filter(([k]) => env[k])
-  .map(([k, title]) => {
+const links = policies
+  .map(([k, title, route]) => {
+    if (!env[k]) return '<a href="' + route + '">' + title + '</a>';
     const u = new URL(env[k]);
     if (u.protocol !== "https:" || u.username || u.password)
       throw Error("Use a public HTTPS page for " + k);
@@ -58,7 +61,7 @@ for (const route of pages) {
     /(?:src|href)="([a-z0-9.-]+\.(?:css|js|woff2|svg))"/gi,
   ))
     if (!existsSync("dist/" + asset)) throw Error("Missing asset " + asset);
-  if (links)
+  if (!policyRoutes.has(route))
     html = html.replace(
       "</footer>",
       '<div class="flex legal-links">' + links + "</div></footer>",

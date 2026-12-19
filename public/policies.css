@@ -1,0 +1,36 @@
+@font-face{font-family:Inter;src:url(/inter.woff2);font-display:swap}
+nav .home{color:inherit;text-decoration:none;font-size:inherit}
+nav a[aria-current]{color:#a73509;font-weight:650}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 180px,#fff0e5,transparent 580px),#fbfaf8;color:#202126;font:16px/1.65 Inter,system-ui,sans-serif}
+header{background:white;border-bottom:1px solid #e7e5e2}
+nav,main{width:min(880px,94%);margin:auto}
+nav,nav strong,nav div{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+nav{padding:18px 0;justify-content:space-between}
+nav strong{font-size:25px;letter-spacing:-1.2px}
+nav span{font-size:12px;background:#fff0e5;color:#913505;border-radius:20px;padding:5px 13px;font-weight:700}
+nav div{width:100%;gap:8px 22px}
+nav a{font-size:14px;color:#343434}
+a{color:#aa360b;text-underline-offset:4px;overflow-wrap:anywhere}
+article{scroll-margin-top:22px;background:white;border:1px solid #e7e5e2;border-radius:20px;padding:clamp(19px,5vw,52px);margin:28px 0}
+small{font-weight:700;color:#a73509}
+h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.05em;line-height:1.1;margin:16px 0}
+h2{font-size:20px;letter-spacing:-.03em;line-height:1.3;margin:28px 0 8px}
+p{margin:9px 0 15px}
+aside{border-left:4px solid #f45216;background:#fff6f0;padding:16px 20px;border-radius:4px 12px 12px 4px}
+aside a{font-size:21px;font-weight:650}
+ul{padding-left:20px}
+li{margin:12px 0}
+li::marker{color:#f45216}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:clamp(13px,2.5vw,16px)}
+th,td{text-align:left;border-bottom:1px solid #eee;padding:9px 5px}
+th{background:#fff4ed}
+td:last-child,th:last-child{text-align:right}
+.note,footer{font-size:14px;color:#5d6066}
+footer{margin-top:28px;border-top:1px solid #eee;padding-top:15px}
+ @media print{article{break-before:page;border:0;padding:0;margin:0}
+article:first-child{break-before:auto}
+body{font-size:11pt;background:white}
+nav div{display:none}
+h2{break-after:avoid}
+}
