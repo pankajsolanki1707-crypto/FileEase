@@ -54,6 +54,12 @@ const links = policies
     );
   })
   .join("");
+const googleTag = `<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T7BLZ324"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>`;
 for (const route of pages) {
   const path = "dist" + route + "index.html";
   let html = readFileSync(path, "utf8");
@@ -61,6 +67,8 @@ for (const route of pages) {
     /(?:src|href)="([a-z0-9.-]+\.(?:css|js|woff2|svg))"/gi,
   ))
     if (!existsSync("dist/" + asset)) throw Error("Missing asset " + asset);
+  if (env.VERCEL_ENV === "production")
+    html = html.replace(/<meta charset="utf-8"\s*\/?>/i, "  if (!policyRoutes.has(route))\n" + googleTag);
   if (!policyRoutes.has(route))
     html = html.replace(
       "</footer>",
